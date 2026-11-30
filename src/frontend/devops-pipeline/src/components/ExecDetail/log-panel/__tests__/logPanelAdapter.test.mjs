@@ -1013,7 +1013,7 @@ test('toolbar search preserves debounce, clear, Enter, and IME behavior; panel i
     assert.match(step, /moveMatch \(step\)[\s\S]*const generation = this\.generation[\s\S]*shouldApplyLogSearchScroll/)
     assert.match(step, /const search = String\(this\.controls\.search \|\| ''\)[\s\S]*if \(!latestSucceeded \|\| generation !== this\.generation \|\| search !== String\(this\.controls\.search \|\| ''\)\)/)
     assert.match(step, /this\.\$nextTick\(\(\) => \{\s*if \(generation !== this\.generation\) return\s*const searchHitNeedsLocate/)
-    assert.match(step, /if \(this\.bottomFollow && !this\.controls\.search\)/)
+    assert.doesNotMatch(step, /scrollToBottom\(/)
     assert.match(plugin, /this\.realLogControls\.search = ''[\s\S]*this\.realLogControls\.current = 0[\s\S]*this\.realLogControls\.total = 0/)
     assert.match(job, /this\.realLogControls\.search = ''[\s\S]*this\.realLogControls\.current = 0[\s\S]*this\.realLogControls\.total = 0/)
     assert.equal((toolbar.match(/<svg\s+class="match-nav-icon"\s+viewBox="0 0 32 32"/g) || []).length, 2)
@@ -1943,6 +1943,7 @@ test('StepLogPanel history Before response keeps the user at the tail and restor
                 return { lineNo: this.anchorLineNo }
             },
             getScrollHeight: () => 1000,
+            hasPendingScrollInput: () => false,
             restoreAnchor: anchor => calls.restore.push(anchor),
             preserveScrollOnPrepend: () => {
                 calls.preserve += 1
@@ -1983,7 +1984,7 @@ test('StepLogPanel history Before response keeps the user at the tail and restor
     await returned.settle()
     assert.deepEqual(returned.calls.restore, [], 'returning to the tail while History is pending does not pull the user back')
     assert.equal(returned.calls.preserve, 0)
-    assert.equal(returned.calls.bottom, 1, 'the tail-following user stays at the bottom after prepend')
+    assert.equal(returned.calls.bottom, 0, 'the log view owns tail following after prepend')
 
     const reading = createVm()
     reading.vm.loadBefore()
@@ -2765,7 +2766,8 @@ test('LogLinesView keeps one active locate highlight and lets a new locate repla
         $refs: { box: { scrollTop: 0, scrollHeight: 400, clientHeight: 100 } },
         locateGeneration: 0, activeLocate: { generation: 0 }, pendingLocateScrollTop: 100,
         sourceLocateLineNo: 'mini-20', pendingAnchor: null, displayLines: [{ lineNo: 'summary-30' }], useVirtual: false,
-        cancelPendingWheel () {}, cancelLocateCalibration () {}, beginUserInteraction () {}, $emit () {}, findLineRow: () => null
+        cancelPendingWheel () {}, cancelLocateCalibration () {}, pauseFollow: options.methods.pauseFollow,
+        beginUserInteraction () {}, $emit () {}, findLineRow: () => null
     }
     options.methods.scrollToLine.call(vm, 'summary-30')
     assert.equal(vm.sourceLocateLineNo, '', 'a summary or search locate clears the old minimap source highlight')
@@ -3963,6 +3965,39 @@ function findRenderedNodes (node, predicate) {
     ]
 }
 
+test('search started before Latest resolves locates a Before hit without restoring tail following', async () => {
+    let resolveLatest
+    let resolveBefore
+    const locateCalls = []
+    const controls = Vue.observable({ levels: ['INFO'], search: '', current: 0, total: 0 })
+    const vm = createRenderedStepLogPanel({
+        getLogPanelLatest: () => new Promise(resolve => { resolveLatest = resolve }),
+        getLogPanelBefore: () => new Promise(resolve => { resolveBefore = resolve })
+    }, { controls })
+    vm.$refs.linesView = {
+        captureAnchor: () => null,
+        getScrollHeight: () => 400,
+        hasPendingScrollInput: () => false,
+        scrollToLine: target => locateCalls.push(target)
+    }
+    try {
+        const latest = vm.reload()
+        vm.controls.search = 'needle'
+        await Vue.nextTick()
+        resolveLatest(logPage({ logs: [logRow(100)], startLineNo: 100, hasBefore: true }))
+        await latest
+        await Vue.nextTick()
+        assert.equal(vm.bottomFollow, false)
+        assert.deepEqual(locateCalls, [], 'the latest page has no match')
+        resolveBefore(logPage({ logs: [logRow(90, 90, 'needle')], startLineNo: 90 }))
+        await new Promise(resolve => setImmediate(resolve))
+        assert.deepEqual(locateCalls, [90])
+        assert.equal(vm.bottomFollow, false)
+    } finally {
+        vm.$destroy()
+    }
+})
+
 test('empty running logs render an After error and its retry without disabling polling', async () => {
     let attempts = 0
     const vm = createRenderedStepLogPanel({
@@ -5011,7 +5046,7 @@ test('hasLogIssues detects ERROR and WARN only', () => {
     assert.match(stepPanel, /this\.pendingStatusResume[\s\S]*this\.resumeLogPolling\(\)/)
     assert.match(stepPanel, /resumeLogPolling \(\) \{[\s\S]*this\.finished = false[\s\S]*this\.loadAfter\(\)/)
     assert.match(stepPanel, /locateRequest \(token, previousToken\) \{[\s\S]*token === previousToken \|\| this\.locateRequestContext !== this\.logContext[\s\S]*this\.\$nextTick\(\(\) => \{[\s\S]*this\.locateTarget\.context === this\.logContext[\s\S]*this\.locateFirstIssue\(\)/)
-    assert.match(stepPanel, /locate \(log\) \{\s*this\.highlightedLogId = log\.lineNo[\s\S]*scrollToLine\(log\.lineNo\)/)
+    assert.match(stepPanel, /locate \(log\) \{\s*this\.bottomFollow = false\s*this\.highlightedLogId = log\.lineNo[\s\S]*scrollToLine\(log\.lineNo\)/)
     assert.match(stepPanel, /:highlighted-line-no="highlightedLogId"/)
     const plugin = readFileSync(new URL('../../plugin.vue', import.meta.url), 'utf8')
     const linesView = readFileSync(new URL('../LogLinesView.vue', import.meta.url), 'utf8')
@@ -5128,7 +5163,7 @@ test('error-summary locator wiring is context-bound and virtual scrolling calibr
     assert.match(step, /locateTarget: \{ type: Object, default: null \}/)
     assert.match(step, /this\.locateTarget\.context !== this\.logContext/)
     assert.match(step, /resolveLocateLogTarget\(this\.logs, messages, errorCode\)/)
-    assert.match(step, /locate \(log\) \{\s*this\.highlightedLogId = log\.lineNo\s*this\.revealLogGroupAncestors\(log\.lineNo\)\s*this\.\$nextTick\(\(\) => this\.\$refs\.linesView\?\.scrollToLine\(log\.lineNo\)\)/)
+    assert.match(step, /locate \(log\) \{\s*this\.bottomFollow = false\s*this\.highlightedLogId = log\.lineNo\s*this\.revealLogGroupAncestors\(log\.lineNo\)\s*this\.\$nextTick\(\(\) => this\.\$refs\.linesView\?\.scrollToLine\(log\.lineNo\)\)/)
     assert.doesNotMatch(lines, /highlightedLineNo \(val\)/)
     assert.match(lines, /calibrateLocateLine \(lineNo, generation, attempt\)[\s\S]*attempt >= 2[\s\S]*resolveLineCenterAdjustment/)
     assert.match(lines, /@wheel="onWheel"[\s\S]*@touchstart="onNativeInteraction"[\s\S]*@pointerdown="onNativeInteraction"[\s\S]*@keydown="onNativeInteraction"/)

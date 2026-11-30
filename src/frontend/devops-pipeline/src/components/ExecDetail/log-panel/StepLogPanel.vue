@@ -337,6 +337,7 @@
             },
             'controls.search' (value, previousValue) {
                 this.searchBackfillStopped = false
+                if (value) this.bottomFollow = false
                 if (!value && previousValue) {
                     clearTimeout(this.beforeTimer)
                     this.beforeTimer = null
@@ -504,7 +505,7 @@
                 this.highlightedLogId = ''
                 this.displayBase = 0
                 this.matchedTotal = null
-                this.bottomFollow = true
+                this.bottomFollow = !this.controls.search
                 this.loadingInitial = true
                 this.permissionDenied = false
                 this.cleanStatus = ''
@@ -542,10 +543,7 @@
                         this.$nextTick(() => {
                             if (!latestSucceeded || generation !== this.generation || search !== String(this.controls.search || '')) return
                             if (this.controls.search) this.continueSearchBackfill()
-                            else {
-                                this.scrollToBottom()
-                                this.maybeAutoBackfill()
-                            }
+                            else this.maybeAutoBackfill()
                         })
                     }
                 })
@@ -735,7 +733,9 @@
                 let anchor = null
                 let oldHeight = 0
                 let interactionToken = view?.layoutInteractionToken
+                let inputPending = false
                 const captureScrollState = () => {
+                    inputPending = view?.hasPendingScrollInput()
                     anchor = view?.captureAnchor() || null
                     oldHeight = view?.getScrollHeight() || 0
                     interactionToken = view?.layoutInteractionToken
@@ -775,12 +775,10 @@
                         if (generation !== this.generation) return
                         const searchHitNeedsLocate = searchActive && Boolean(this.highlightedLogId)
                             && (!oldHighlightedLineNo || searchAtStart !== String(this.controls.search || ''))
-                        if (!searchHitNeedsLocate) {
-                            if (this.bottomFollow && !this.controls.search) this.scrollToBottom()
-                            else if (interactionToken === view?.layoutInteractionToken) {
-                                if (anchor) view?.restoreAnchor(anchor)
-                                else view?.preserveScrollOnPrepend(oldHeight)
-                            }
+                        if (!searchHitNeedsLocate && (!this.bottomFollow || this.controls.search)
+                            && !inputPending && !view?.hasPendingScrollInput() && interactionToken === view?.layoutInteractionToken) {
+                            if (anchor) view?.restoreAnchor(anchor)
+                            else view?.preserveScrollOnPrepend(oldHeight)
                         }
                         const addedCount = this.logs.length - oldLogCount
                         const continueSearch = shouldContinueSearchBackfill({
@@ -807,29 +805,14 @@
                 if (this.loadingAfter || (!this.logs.length && this.finished) || (this.finished && !this.hasAfter)) return
                 this.loadingAfter = true
                 const generation = this.generation
-                const view = this.$refs.linesView
                 return this.getLogPanelAfter({
                     ...this.requestParams(),
                     sinceTimestamp: this.maxTimestamp,
                     startLineNo: this.endLineNo
                 }).then(response => {
                     if (generation !== this.generation) return
-                    const wasFollowingAtResponse = this.bottomFollow
-                    const anchor = !wasFollowingAtResponse ? view?.captureAnchor() : null
-                    const interactionToken = view?.layoutInteractionToken
                     const result = normalizeLogPanelResponse(response, { direction: 'after' })
-                    const previousLogs = this.logs
                     this.applyResponse(result, 'after', generation)
-                    if (anchor && this.logs !== previousLogs) {
-                        this.$nextTick(() => {
-                            if (generation === this.generation && !this.bottomFollow
-                                && interactionToken === view?.layoutInteractionToken) view?.restoreAnchor(anchor)
-                        })
-                    } else if (this.logs !== previousLogs && this.bottomFollow && !this.controls.search) {
-                        this.$nextTick(() => {
-                            if (generation === this.generation && this.bottomFollow) this.scrollToBottom()
-                        })
-                    }
                 }).catch(error => {
                     if (generation !== this.generation) return
                     if (isPermissionError(error)) this.$emit('permission', error)
@@ -907,6 +890,7 @@
                 }
             },
             locate (log) {
+                this.bottomFollow = false
                 this.highlightedLogId = log.lineNo
                 this.revealLogGroupAncestors(log.lineNo)
                 this.$nextTick(() => this.$refs.linesView?.scrollToLine(log.lineNo))
@@ -934,9 +918,6 @@
                 }
                 this.$emit('locate-miss')
                 return false
-            },
-            scrollToBottom () {
-                if (this.bottomFollow && !this.controls.search) this.$refs.linesView?.scrollToBottom()
             },
             download () {
                 const context = {
