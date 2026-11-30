@@ -1260,6 +1260,8 @@
 </script>
 
 <style lang="scss" scoped>
+@import "@/scss/conf";
+
 .lp-lines-wrap {
     position: relative;
     display: flex;
@@ -1322,7 +1324,7 @@
 .lp-text { flex: 1; min-width: 0; white-space: pre; }
 ::v-deep .lp-text a,
 ::v-deep .lp-text a:visited {
-    color: #3c96ff;
+    color: $primaryColor;
     text-decoration: underline;
     text-underline-offset: 2px;
 }

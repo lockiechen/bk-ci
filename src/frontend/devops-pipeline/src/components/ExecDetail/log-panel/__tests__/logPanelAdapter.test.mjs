@@ -1694,10 +1694,10 @@ test('highlights a literal keyword across ANSI color segments while escaping HTM
     assert.doesNotMatch(html, /<Err|<or/)
 })
 
-test('renders safe log links with the existing dark-content link color', () => {
+test('uses the underlined pipeline theme link color only in log lines, not the error summary', () => {
     const lines = readFileSync(new URL('../LogLinesView.vue', import.meta.url), 'utf8')
     const errorSummary = readFileSync(new URL('../../ErrorSummary.vue', import.meta.url), 'utf8')
-    assert.match(lines, /::v-deep \.lp-text a,[\s\S]*::v-deep \.lp-text a:visited\s*\{\s*color:\s*#3c96ff/)
+    assert.match(lines, /::v-deep \.lp-text a,\s*::v-deep \.lp-text a:visited\s*\{[^}]*color:\s*\$primaryColor;[^}]*text-decoration:\s*underline;/)
     assert.match(errorSummary, /a\s*\{\s*color:\s*#3c96ff;\s*&:visited\s*\{\s*color:\s*#3c96ff/)
 })
 
