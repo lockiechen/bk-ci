@@ -80,7 +80,8 @@ export default {
         pipelineLimit: {
             stageLimit: 20,
             jobLimit: 20,
-            atomLimit: 50
+            atomLimit: 50,
+            postAtomLimit: 5
         },
         pipelineCommonSetting: {},
         editfromImport: false,

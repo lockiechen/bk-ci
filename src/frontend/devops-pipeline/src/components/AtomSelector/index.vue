@@ -50,6 +50,7 @@
                             :atom="atom"
                             :container="container"
                             :element-index="elementIndex"
+                            :is-post-step="isPostStep"
                             :atom-code="atomCode"
                             :active-atom-code="activeAtomCode"
                             @close="close"
@@ -86,6 +87,7 @@
                         :atom="atom"
                         :container="container"
                         :element-index="elementIndex"
+                        :is-post-step="isPostStep"
                         :atom-code="atomCode"
                         :active-atom-code="activeAtomCode"
                         @close="close"
@@ -107,6 +109,7 @@
                         :atom="atom"
                         :container="container"
                         :element-index="elementIndex"
+                        :is-post-step="isPostStep"
                         :atom-code="atomCode"
                         :active-atom-code="activeAtomCode"
                         @installAtomSuccess="installAtomSuccess"
@@ -206,6 +209,9 @@
                 'isCommendAtomPageOver'
             ]),
 
+            isPostStep () {
+                return this.element?.additionalOptions?.jobPostStepFlag === true
+            },
             atomCode () {
                 if (this.element) {
                     const isThird = this.element.atomCode && this.element['@type'] !== this.element.atomCode

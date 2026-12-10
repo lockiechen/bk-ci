@@ -6,13 +6,13 @@
                 readonly: !reactiveData.editable
             }"
             :data-baseos="container.baseOS || container.classType"
-            v-model="atomList"
+            v-model="mainAtomList"
             v-bind="dragOptions"
             :move="checkMove"
         >
             <atom
                 @atom-skip-change="handleAtomSkipChange"
-                v-for="(atom, index) in atomList"
+                v-for="(atom, index) in mainAtomList"
                 :key="atom.id"
                 :stage="stage"
                 :container="container"
@@ -20,11 +20,11 @@
                 :stage-index="stageIndex"
                 :container-index="containerIndex"
                 :container-group-index="containerGroupIndex"
-                :atom-index="index"
+                :atom-index="getAtomIndex(atom)"
                 :container-disabled="containerDisabled"
                 :is-waiting="isWaiting"
-                :is-last-atom="index === atomList.length - 1 && !hasHookAtom"
-                :prev-atom="index > 0 ? atomList[index - 1] : null"
+                :is-last-atom="index === mainAtomList.length - 1 && !hasHookAtom"
+                :prev-atom="index > 0 ? mainAtomList[index - 1] : null"
                 @insert-after="handleInsertAfter"
                 @[COPY_EVENT_NAME]="handleCopy"
                 @[DELETE_EVENT_NAME]="handleDelete"
@@ -34,12 +34,17 @@
                 v-if="reactiveData.editable"
                 :class="{
                     'add-atom-entry': true,
-                    'block-add-entry': atomList.length === 0
+                    'block-add-entry': mainAtomList.length === 0,
+                    'row-add-entry': mainAtomList.length > 0
                 }"
-                @click="editAtom(atomList.length - 1, true)"
+                @click="editAtom(mainAtomList.length - 1, true)"
             >
                 <i class="add-plus-icon" />
-                <template v-if="atomList.length === 0">
+                <span
+                    v-if="mainAtomList.length > 0"
+                    class="add-atom-label"
+                >{{ t("addAtom") }}</span>
+                <template v-else>
                     <span class="add-atom-label">{{ t("addAtom") }}</span>
                     <Logo
                         class="atom-invalid-icon"
@@ -48,13 +53,9 @@
                 </template>
             </span>
             <span
-                v-if="hasHookAtom"
+                v-if="hookToggleSegment === 'main'"
                 :style="`top: ${hookToggleTop}`"
-                :class="{
-                    'post-action-arrow': true,
-                    [postActionStatus]: true,
-                    'post-action-arrow-show': showPostAction
-                }"
+                :class="hookToggleCls"
                 @click.stop="togglePostAction"
                 v-bk-tooltips="hookToggleTips"
             >
@@ -65,6 +66,90 @@
                 ></logo>
             </span>
         </VueDraggable>
+        <div
+            v-if="hasPostSteps"
+            :class="{
+                'job-post-zone': true,
+                'is-exec-detail': isExecDetail,
+                'is-open': postStepsVisible
+            }"
+        >
+            <div
+                class="job-post-zone-header"
+                @click.stop="togglePostSteps"
+            >
+                <Logo
+                    v-if="isExecDetail"
+                    class="job-post-zone-toggle-icon"
+                    size="10"
+                    name="angle-down"
+                />
+                <span
+                    class="job-post-zone-title"
+                    v-bk-tooltips="postStepsTips"
+                >
+                    <span class="job-post-zone-title-text">{{ t("jobPostSteps") }}</span>
+                    <span class="job-post-zone-summary">{{ t("jobPostStepsCount", [postStepCount]) }}</span>
+                    <span
+                        v-if="isExecDetail && postStepFailedCount > 0"
+                        class="job-post-zone-fail"
+                    >· {{ t("jobPostStepsFailed", [postStepFailedCount]) }}</span>
+                </span>
+            </div>
+            <VueDraggable
+                v-show="postStepsVisible"
+                :class="{
+                    'container-atom-list': true,
+                    'job-post-atom-list': true,
+                    readonly: !reactiveData.editable
+                }"
+                :data-baseos="container.baseOS || container.classType"
+                v-model="postAtomList"
+                v-bind="postDragOptions"
+                :move="checkMove"
+            >
+                <atom
+                    @atom-skip-change="handleAtomSkipChange"
+                    v-for="(atom, index) in postAtomList"
+                    :key="atom.id"
+                    :stage="stage"
+                    :container="container"
+                    :atom="atom"
+                    :stage-index="stageIndex"
+                    :container-index="containerIndex"
+                    :container-group-index="containerGroupIndex"
+                    :atom-index="getAtomIndex(atom)"
+                    :container-disabled="containerDisabled"
+                    :is-waiting="isWaiting"
+                    :is-last-atom="index === postAtomList.length - 1 && !hasHookAtom"
+                    :prev-atom="index > 0 ? postAtomList[index - 1] : null"
+                    @insert-after="handleInsertAfter"
+                    @[COPY_EVENT_NAME]="handleCopy"
+                    @[DELETE_EVENT_NAME]="handleDelete"
+                />
+                <span
+                    v-if="reactiveData.editable"
+                    class="add-atom-entry add-post-step-entry"
+                    @click="editAtom(container.elements.length - 1, true, true)"
+                >
+                    <i class="add-plus-icon" />
+                    <span class="add-atom-label">{{ t("addJobPostStep") }}</span>
+                </span>
+                <span
+                    v-if="hookToggleSegment === 'post'"
+                    :style="`top: ${hookToggleTop}`"
+                    :class="hookToggleCls"
+                    @click.stop="togglePostAction"
+                    v-bk-tooltips="hookToggleTips"
+                >
+                    <logo
+                        class="toggle-post-action-icon"
+                        size="6"
+                        name="angle-down"
+                    ></logo>
+                </span>
+            </VueDraggable>
+        </div>
     </section>
 </template>
 
@@ -82,6 +167,13 @@
     } from "./constants"
     import { localeMixins } from "./locale"
     import { eventBus } from "./util"
+    const JOB_POST_STEP_FAILED_STATUS = [
+        STATUS_MAP.FAILED,
+        STATUS_MAP.TERMINATE,
+        STATUS_MAP.EXEC_TIMEOUT,
+        STATUS_MAP.HEARTBEAT_TIMEOUT,
+        STATUS_MAP.QUEUE_TIMEOUT,
+    ]
     export default {
         name: "AtomList",
         components: {
@@ -120,6 +212,7 @@
             return {
                 atomMap: {},
                 showPostAction: false,
+                showPostSteps: null,
                 DELETE_EVENT_NAME,
                 COPY_EVENT_NAME,
             }
@@ -141,35 +234,93 @@
             hookToggleTips () {
                 return this.t(`${this.showPostAction ? "fold" : "open"}POST`)
             },
+            isExecDetail () {
+                return !!this.reactiveData.isExecDetail
+            },
+            hasPostSteps () {
+                return this.container.elements.some(this.isJobPostStep)
+            },
+            postStepsVisible () {
+                if (!this.isExecDetail) return true
+                const isLocated = this.container.elements.some(
+                    (atom) => this.isJobPostStep(atom) && (atom.locateActive || atom.locateHighlightActive)
+                )
+                if (isLocated) return true
+                return !!this.showPostSteps
+            },
+            postStepCount () {
+                return this.container.elements.filter(
+                    (atom) => this.isJobPostStep(atom) && !this.isHookAtom(atom)
+                ).length
+            },
+            postStepFailedCount () {
+                return this.container.elements.filter(
+                    (atom) => this.isJobPostStep(atom) && JOB_POST_STEP_FAILED_STATUS.includes(atom.status)
+                ).length
+            },
+            postStepsTips () {
+                return {
+                    content: [
+                        ["jobPostStepsTipsWhenLabel", "jobPostStepsTips1"],
+                        ["jobPostStepsTipsIsolationLabel", "jobPostStepsTips2"],
+                        ["jobPostStepsTipsUsageLabel", "jobPostStepsTips3"],
+                    ].map(([label, text]) => `<b>${this.t(label)}</b>&nbsp;&nbsp;${this.t(text)}`).join("<br/>"),
+                    maxWidth: 360,
+                    allowHTML: true,
+                }
+            },
+            hookToggleSegment () {
+                const firstHook = this.container.elements.find(this.isHookAtom)
+                if (!firstHook) return ""
+                return this.isJobPostStep(firstHook) ? "post" : "main"
+            },
+            hookToggleCls () {
+                return {
+                    "post-action-arrow": true,
+                    [this.postActionStatus]: true,
+                    "post-action-arrow-show": this.showPostAction,
+                }
+            },
             hookToggleTop () {
-                const firstHookIndex = this.container.elements.findIndex(this.isHookAtom)
+                const isPost = this.hookToggleSegment === "post"
+                const segment = this.container.elements.filter(
+                    (atom) => this.isJobPostStep(atom) === isPost
+                )
+                const firstHookIndex = segment.findIndex(this.isHookAtom)
                 if (firstHookIndex > -1) {
-                    let top = 0
                     const hookToggleSize = 7
-                    this.container.elements.forEach((atom, index) => {
-                        if (index < firstHookIndex) {
-                            top += this.isQualityGate(atom) ? 35 : 53
-                        }
-                    })
-                    console.log(top, hookToggleSize)
-                    // TODO: more elegant
+                    const top = segment.slice(0, firstHookIndex).reduce(
+                        (sum, atom) => sum + (this.isQualityGate(atom) ? 35 : 53),
+                        0
+                    )
                     return `${top - hookToggleSize}px`
                 }
                 return 0
             },
-            atomList: {
+            mainAtomList: {
                 get () {
-                    return this.container.elements
-                        .filter((atom) => !this.isHookAtom(atom) || this.showPostAction)
-                        .map((atom) => {
-                            if (!atom.atomCode) {
-                                atom.atomCode = atom["@type"]
-                            }
-                            return atom
-                        })
+                    return this.getVisibleAtoms(false)
                 },
-                set (elements) {
-                    this.handleChange(this.container, { elements })
+                set (atoms) {
+                    this.handleChange(this.container, {
+                        elements: [
+                            ...atoms,
+                            ...this.container.elements.filter(this.isJobPostStep),
+                        ],
+                    })
+                },
+            },
+            postAtomList: {
+                get () {
+                    return this.getVisibleAtoms(true)
+                },
+                set (atoms) {
+                    this.handleChange(this.container, {
+                        elements: [
+                            ...this.container.elements.filter((atom) => !this.isJobPostStep(atom)),
+                            ...atoms,
+                        ],
+                    })
                 },
             },
             postActionStatus () {
@@ -202,8 +353,31 @@
                     disabled: !this.reactiveData.editable,
                 }
             },
+            postDragOptions () {
+                return {
+                    ...this.dragOptions,
+                    group: "pipeline-post-atom",
+                }
+            },
         },
         methods: {
+            isJobPostStep (atom) {
+                return atom?.additionalOptions?.jobPostStepFlag === true
+            },
+            getVisibleAtoms (isPost) {
+                return this.container.elements
+                    .filter((atom) => this.isJobPostStep(atom) === isPost
+                        && (!this.isHookAtom(atom) || this.showPostAction))
+                    .map((atom) => {
+                        if (!atom.atomCode) {
+                            atom.atomCode = atom["@type"]
+                        }
+                        return atom
+                    })
+            },
+            getAtomIndex (atom) {
+                return this.container.elements.indexOf(atom)
+            },
             isHookAtom (atom) {
                 try {
                     return !!atom.additionalOptions?.elementPostInfo
@@ -229,7 +403,7 @@
                 })
             },
             handleInsertAfter ({ elementIndex }) {
-                this.editAtom(elementIndex, true)
+                this.editAtom(elementIndex, true, this.isJobPostStep(this.container.elements[elementIndex]))
             },
             handleDelete ({ elementIndex }) {
                 const newElements = [...this.container.elements]
@@ -273,7 +447,7 @@
                             && element.buildLessRunFlag))
                 )
             },
-            editAtom (atomIndex, isAdd) {
+            editAtom (atomIndex, isAdd, isPostStep = false) {
                 const { stageIndex, containerIndex, container } = this
                 const editAction = isAdd ? ATOM_ADD_EVENT_NAME : DELETE_EVENT_NAME
                 eventBus.$emit(editAction, {
@@ -281,7 +455,13 @@
                     atomIndex,
                     stageIndex,
                     containerIndex,
+                    isPostStep,
                 })
+            },
+            togglePostSteps () {
+                if (this.isExecDetail) {
+                    this.showPostSteps = !this.postStepsVisible
+                }
             },
             togglePostAction () {
                 this.showPostAction = !this.showPostAction
@@ -295,6 +475,142 @@
 
 <style lang="scss">
 @import "./conf";
+.bk-pipeline .job-post-zone {
+  position: relative;
+  margin: 8px -8px 8px;
+  padding: 8px;
+  background: #f0f1f5;
+  border: 1px dashed #dcdee5;
+  border-radius: 2px;
+  .job-post-zone-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 22px;
+    padding-left: 32px;
+    &::before {
+      content: "";
+      position: absolute;
+      left: 22px;
+      top: -17px;
+      bottom: -3px;
+      width: 2px;
+      background: $fontLighterColor;
+      z-index: 2;
+      pointer-events: none;
+    }
+  }
+  &.is-open .job-post-zone-header {
+    margin-bottom: 8px;
+  }
+  .job-post-zone-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 22px;
+    color: #4d4f56;
+    cursor: help;
+    &:hover {
+      color: $primaryColor;
+      .job-post-zone-title-text {
+        border-bottom-color: $primaryColor;
+      }
+    }
+  }
+  .job-post-zone-title-text {
+    border-bottom: 1px solid transparent;
+  }
+  .job-post-zone-summary {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+    color: #979ba5;
+  }
+  .job-post-zone-fail {
+    font-size: 12px;
+    font-weight: 400;
+    color: $dangerColor;
+  }
+  .job-post-zone-toggle-icon {
+    position: absolute;
+    left: 18px;
+    top: 6px;
+    color: #979ba5;
+    transform: rotate(-90deg);
+    transition: transform 0.2s ease;
+    z-index: 3;
+  }
+  &.is-open .job-post-zone-toggle-icon {
+    transform: rotate(0);
+  }
+  &.is-exec-detail {
+    .job-post-zone-header {
+      cursor: pointer;
+      &::before {
+        bottom: auto;
+        height: 22px;
+      }
+    }
+    &.is-open .job-post-zone-header::before {
+      height: auto;
+      bottom: -3px;
+      top: 18px;
+    }
+  }
+  .job-post-atom-list > .bk-pipeline-atom:first-child::before {
+    top: -11px;
+    height: 13px;
+  }
+  .job-post-atom-list > .bk-pipeline-atom.has-job-post-when:first-child {
+    margin-top: 48px;
+    &::before {
+      top: -51px;
+      height: 53px;
+    }
+  }
+  .job-post-atom-list .add-post-step-entry::before {
+    display: none;
+  }
+}
+.container-atom-list {
+  .add-atom-entry.row-add-entry,
+  .add-atom-entry.add-post-step-entry {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 36px;
+    font-size: 14px;
+    color: #979ba5;
+    background-color: #fff;
+    border: 1px dashed $fontLighterColor;
+    border-radius: 2px;
+    transition: all 0.15s;
+    .add-plus-icon {
+      @include add-plus-icon(currentColor, currentColor, transparent, 14px, true);
+      @include add-plus-icon-hover(transparent, currentColor, currentColor);
+    }
+    &:hover {
+      color: $primaryColor;
+      border-color: $primaryColor;
+      background-color: #eff5ff;
+    }
+  }
+  .add-atom-entry.row-add-entry::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 22px;
+    width: 2px;
+    height: 12px;
+    background: $fontLighterColor;
+  }
+}
 .container-atom-list {
   position: relative;
   z-index: 3;

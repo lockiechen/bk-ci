@@ -24,6 +24,7 @@ export const allVersionKeyList = [
 ]
 
 export const TEMP_PARAM_SET_ID = 'TEMP_REUSE'
+export const JOB_POST_STEP_FORBIDDEN_ATOMS = ['manualReviewUserTask', 'qualityGateInTask', 'qualityGateOutTask']
 export const semverVersionKeySet = new Set(allVersionKeyList)
 
 export const NAME_FILTER_TYPE = 'filterByName'

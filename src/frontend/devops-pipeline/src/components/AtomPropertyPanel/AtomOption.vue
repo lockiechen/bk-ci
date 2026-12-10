@@ -17,7 +17,10 @@
         </header>
         <div
             slot="content"
-            class="bk-form bk-form-vertical atom-control-option"
+            :class="{
+                'bk-form bk-form-vertical atom-control-option': true,
+                'is-job-post-step': isJobPostStep
+            }"
         >
             <template v-for="(obj, key) in optionModel">
                 <form-field
@@ -43,6 +46,36 @@
                         v-bind="getBindObj(obj)"
                     ></component>
                 </form-field>
+                <form-field
+                    v-if="isJobPostStep && key === 'enable'"
+                    :key="`${key}-runWhen`"
+                    :label="$t('storeMap.jobPostRunWhen')"
+                    :desc="$t('storeMap.jobPostRunWhenDesc')"
+                >
+                    <bk-radio-group
+                        class="job-post-run-when-list"
+                        :value="runWhenValue"
+                        @change="handleRunWhenChange"
+                    >
+                        <div
+                            v-for="item in jobPostRunWhenList"
+                            :key="item.value"
+                            :class="{
+                                'job-post-run-when-row': true,
+                                'is-checked': runWhenValue === item.value
+                            }"
+                        >
+                            <bk-radio
+                                :value="item.value"
+                                :false-value="item.value"
+                                :disabled="disabled"
+                            >
+                                {{ item.label }}
+                            </bk-radio>
+                        </div>
+                    </bk-radio-group>
+                    <p class="job-post-run-when-hint">{{ $t('storeMap.jobPostRunWhenHint') }}</p>
+                </form-field>
             </template>
         </div>
     </accordion>
@@ -54,6 +87,7 @@
     import { mapActions, mapState } from 'vuex'
     import validMixins from '../validMixins'
     import atomMixin from './atomMixin'
+    const JOB_POST_RUN_WHEN_VALUES = ['ALWAYS', 'ON_SUCCESS', 'ON_FAILURE', 'ON_CANCEL']
     export default {
         name: 'atom-config',
         mixins: [atomMixin, validMixins, optionConfigMixin],
@@ -66,6 +100,21 @@
             },
             atomCode () {
                 return this.element.atomCode
+            },
+            isJobPostStep () {
+                return this.atomOption.jobPostStepFlag === true
+            },
+            jobPostRunWhenList () {
+                return [
+                    { id: 'ALWAYS', value: 'ALWAYS', label: this.$t('storeMap.jobPostRunWhenAlways') },
+                    { id: 'ON_SUCCESS', value: 'ON_SUCCESS', label: this.$t('storeMap.jobPostRunWhenSuccess') },
+                    { id: 'ON_FAILURE', value: 'ON_FAILURE', label: this.$t('storeMap.jobPostRunWhenFailure') },
+                    { id: 'ON_CANCEL', value: 'ON_CANCEL', label: this.$t('storeMap.jobPostRunWhenCancel') }
+                ]
+            },
+            runWhenValue () {
+                const runWhen = this.atomOption.runWhen
+                return JOB_POST_RUN_WHEN_VALUES.includes(runWhen) ? runWhen : 'ALWAYS'
             },
             atomVersion () {
                 return this.element.version
@@ -101,6 +150,21 @@
                     })
                 }
 
+                if (this.isJobPostStep) {
+                    [
+                        'runCondition',
+                        'customVariables',
+                        'customCondition',
+                        'pauseBeforeExec',
+                        'subscriptionPauseUser',
+                        'failControl',
+                        'manualSkip',
+                        'retryCount'
+                    ].forEach(key => {
+                        delete model[key]
+                    })
+                }
+
                 return model
             }
         },
@@ -119,6 +183,10 @@
             ...mapActions('atom', [
                 'setPipelineEditing'
             ]),
+            handleRunWhenChange (value) {
+                if (!JOB_POST_RUN_WHEN_VALUES.includes(value)) return
+                this.handleUpdateElementOption('runWhen', value)
+            },
             getBindObj (obj) {
                 const { isHidden, extCls, desc, ...rest } = obj
                 return rest
@@ -198,6 +266,34 @@
                 }
             }
 
+        }
+        .job-post-run-when-list {
+            display: flex;
+            flex-direction: column;
+            font-size: 12px;
+            line-height: 20px;
+        }
+        .job-post-run-when-row {
+            min-height: 32px;
+            padding: 6px 12px;
+            border-radius: 2px;
+            transition: background-color 150ms ease;
+            &.is-checked {
+                background: #F0F5FF;
+            }
+            .bk-form-radio {
+                margin: 0;
+            }
+            .bk-radio-text {
+                font-size: 12px;
+                color: #4D4F56;
+            }
+        }
+        .job-post-run-when-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            line-height: 20px;
+            color: #979BA5;
         }
     }
 </style>

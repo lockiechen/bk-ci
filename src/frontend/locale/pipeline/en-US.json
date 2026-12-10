@@ -1477,7 +1477,15 @@
     "displayConditionOperatorLabel": "Operator",
     "instanceRequired": "Defaults to instance input parameter",
     "instanceRequiredTips": "This is set to the default value. It can be adjusted to be an instance parameter in the specific instance when instantiating the pipeline.",
-    "templateBuildParamTips": "Parameters set as input parameters to the template. Their values ​​can be modified during instantiation, and they can also be set as input parameters to the instance."
+    "templateBuildParamTips": "Parameters set as input parameters to the template. Their values ​​can be modified during instantiation, and they can also be set as input parameters to the instance.",
+    "jobPostSteps": "Post steps",
+    "jobPostStepsDesc": "Runs after all main steps finish. Post step failures do not change the Job result.",
+    "jobPostStepsDesc2": "Suitable for cleanup, diagnostics and alerting. If an action's failure must fail the Job, put it in the main steps.",
+    "addJobPostStep": "Add post step",
+    "jobPostStepTag": "Post",
+    "jobPostStepUnnamed": "Unnamed post step",
+    "jobPostStepLimitTips": "Up to {0} post steps per Job",
+    "jobPostStepUnsupportedAtom": "Post steps do not support suspending plugins such as manual review or quality gate"
   },
   "storeMap": {
     "textarea": "Textarea",
@@ -1584,7 +1592,18 @@
     "allNodeConcurrencyPlaceholder": "The theoretical concurrency = concurrency per node * number of nodes",
     "minutes": "Minutes",
     "customConditionExpPlaceholder": "e.g., variables.a == 1 {'||'} jobs.job1.steps.step1.outputs.b == 'api'",
-    "paramLengthLimitTips": "Pipeline variable [{0}] length [{1}] exceeds limit [{2}]"
+    "paramLengthLimitTips": "Pipeline variable [{0}] length [{1}] exceeds limit [{2}]",
+    "jobPostRunWhen": "When to run this step",
+    "jobPostRunWhenDesc": "After all main steps finish, this setting decides whether the step runs.",
+    "jobPostRunWhenAlways": "Always",
+    "jobPostRunWhenSuccess": "On Job success",
+    "jobPostRunWhenFailure": "On Job failure",
+    "jobPostRunWhenCancel": "On Job cancel",
+    "jobPostRunWhenHint": "Post step failures do not change the Job result",
+    "jobPostRunWhenIncluded": "Included in \"Always\"; click to deselect individually",
+    "jobPostRunWhenRequired": "Select at least one run condition",
+    "postAtomLimit": "The number of post steps per Job cannot exceed ",
+    "postAtomUnsupported": "Post steps do not support suspending plugins such as manual review or quality gate, nor pause before execution"
   },
   "主版本": "Major version",
   "特性版本": "Minor version",

@@ -17,7 +17,7 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-import { buildEnvMap, jobConst, semverVersionKeySet, VERSION_STATUS_ENUM } from '@/utils/pipelineConst'
+import { buildEnvMap, JOB_POST_STEP_FORBIDDEN_ATOMS, jobConst, semverVersionKeySet, VERSION_STATUS_ENUM } from '@/utils/pipelineConst'
 import { buildPipelineSnapshot, isPipelineModified } from '@/utils/pipelineSnapshotUtil'
 import Vue from 'vue'
 import { getAtomModalKey, isCodePullAtom, isNewAtomTemplate, isNormalContainer, isTriggerContainer, isVmContainer } from './atomUtil'
@@ -296,6 +296,16 @@ export default {
             if (allContainers.some(container => container.elements.length > state.pipelineLimit.atomLimit)) {
                 throw new Error(window.pipelineVue.$i18n && (window.pipelineVue.$i18n.t('storeMap.atomLimit') + state.pipelineLimit.atomLimit))
             }
+
+            allContainers.forEach(container => {
+                const postElements = container.elements.filter(element => element.additionalOptions?.jobPostStepFlag === true)
+                if (postElements.length > state.pipelineLimit.postAtomLimit) {
+                    throw new Error(window.pipelineVue.$i18n && (window.pipelineVue.$i18n.t('storeMap.postAtomLimit') + state.pipelineLimit.postAtomLimit))
+                }
+                if (postElements.some(element => JOB_POST_STEP_FORBIDDEN_ATOMS.includes(element.atomCode) || element.additionalOptions?.pauseBeforeExec === true)) {
+                    throw new Error(window.pipelineVue.$i18n && window.pipelineVue.$i18n.t('storeMap.postAtomUnsupported'))
+                }
+            })
 
             const allElements = getters.getAllElements(stages)
 

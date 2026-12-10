@@ -83,7 +83,7 @@
                 class="select-atom-btn"
                 :class="{ 'disabled': atom.disabled }"
                 @click="handleUpdateAtomType(atom.atomCode)"
-                :disabled="atom.disabled || atom.atomCode === atomCode || atom.existed"
+                :disabled="atom.disabled || atom.atomCode === atomCode || atom.existed || postStepUnsupported"
                 v-if="atom.installed || atom.defaultFlag"
             >
                 {{ atom.atomCode === atomCode ? $t('editPage.selected') : $t('editPage.select') }}
@@ -117,7 +117,7 @@
 
 <script>
     import logo from '@/components/Logo'
-    import { jobConst } from '@/utils/pipelineConst'
+    import { JOB_POST_STEP_FORBIDDEN_ATOMS, jobConst } from '@/utils/pipelineConst'
     import { mapActions, mapGetters } from 'vuex'
     import HonerImg from './honer-img.vue'
     import HonerTag from './honer-tag.vue'
@@ -153,7 +153,9 @@
 
             activeAtomCode: {
                 type: String
-            }
+            },
+
+            isPostStep: Boolean
         },
 
         data () {
@@ -183,11 +185,16 @@
             atomNameTitle () {
                 return this.atom.recommendFlag === false ? this.$t('editPage.notRecomendPlugin') : ''
             },
+            postStepUnsupported () {
+                return this.isPostStep && JOB_POST_STEP_FORBIDDEN_ATOMS.includes(this.atom.atomCode)
+            },
             atomOsTooltips () {
                 const { atom } = this
                 const os = atom.os || []
                 let context
-                if (atom.existed) {
+                if (this.postStepUnsupported) {
+                    context = this.$t('editPage.jobPostStepUnsupportedAtom')
+                } else if (atom.existed) {
                     context = this.$t('newlist.atomExistedTips', [atom.name])
                 } else if (os.length && !os.includes('NONE')) {
                     const osListStr = os.map(val => jobConst[val]).join('、')
@@ -197,7 +204,7 @@
                 }
                 return {
                     delay: [500, 0],
-                    disabled: !(atom.disabled || atom.existed),
+                    disabled: !(atom.disabled || atom.existed || this.postStepUnsupported),
                     content: context,
                     zIndex: 10001,
                     maxWidth: 300

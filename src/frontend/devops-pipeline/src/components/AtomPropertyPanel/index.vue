@@ -14,6 +14,10 @@
             slot="header"
         >
             <div class="atom-name-edit">
+                <span
+                    v-if="isJobPostStep"
+                    class="job-post-step-tag"
+                >{{ $t('editPage.jobPostStepTag') }}</span>
                 <input
                     v-if="nameEditing"
                     :maxlength="30"
@@ -121,6 +125,9 @@
                 const element = getElement(container, elementIndex)
                 return element
             },
+            isJobPostStep () {
+                return this.element?.additionalOptions?.jobPostStepFlag === true
+            },
             atomCode () {
                 if (this.element) {
                     const isThrid = this.element.atomCode && this.element['@type'] !== this.element.atomCode
@@ -191,8 +198,20 @@
 
         .atom-name-edit {
             display: flex;
+            align-items: center;
             height: 36px;
             line-height: 36px;
+            .job-post-step-tag {
+                flex-shrink: 0;
+                margin-right: 6px;
+                padding: 0 6px;
+                height: 18px;
+                line-height: 18px;
+                font-size: 12px;
+                color: #63656E;
+                background-color: #F0F1F5;
+                border-radius: 2px;
+            }
             > p {
                 max-width: 450px;
                 @include ellipsis();

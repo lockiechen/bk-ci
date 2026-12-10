@@ -120,7 +120,8 @@ export default {
             state.pipelineLimit = {
                 stageLimit: setting.maxStageNum,
                 jobLimit: setting.stageCommonSetting.maxJobNum,
-                atomLimit: setting.stageCommonSetting.jobCommonSetting.maxTaskNum
+                atomLimit: setting.stageCommonSetting.jobCommonSetting.maxTaskNum,
+                postAtomLimit: setting.stageCommonSetting.jobCommonSetting.maxPostTaskNum ?? 5
             }
         } catch (err) {
             console.error('commom setting error', err)
@@ -327,6 +328,14 @@ export default {
         this.atomVersionChangedCleanId = setTimeout(() => {
             state.atomVersionChangedKeys = []
         }, 5000)
+        const additionalOptions = isChangeAtom ? (atom.additionalOptions ?? {}) : { ...preVerEle.additionalOptions }
+        if (preVerEle.additionalOptions?.jobPostStepFlag === true) {
+            Object.assign(additionalOptions, {
+                jobPostStepFlag: true,
+                runWhen: preVerEle.additionalOptions.runWhen || 'ALWAYS',
+                pauseBeforeExec: false
+            })
+        }
         container.elements.splice(atomIndex, 1, {
             ...atom,
             atomCode,
@@ -336,7 +345,7 @@ export default {
             os: atomModal.os,
             buildLessRunFlag: atomModal.buildLessRunFlag,
             logoUrl: atomModal.logoUrl,
-            additionalOptions: isChangeAtom ? (atom.additionalOptions ?? {}) : { ...preVerEle.additionalOptions }
+            additionalOptions
         })
     },
     [UPDATE_ATOM]: (state, { atom, newParam }) => {
@@ -408,10 +417,18 @@ export default {
             Vue.set(container, key, newParam[key])
         })
     },
-    [INSERT_ATOM]: (state, { elements, insertIndex }) => {
+    [INSERT_ATOM]: (state, { elements, insertIndex, isPostStep = false }) => {
         elements.splice(insertIndex, 0, {
             data: {},
-            isError: true
+            isError: true,
+            ...(isPostStep
+                ? {
+                    additionalOptions: {
+                        jobPostStepFlag: true,
+                        runWhen: 'ALWAYS'
+                    }
+                }
+                : {})
         })
     },
     [DELETE_ATOM]: (state, { elements, atomIndex }) => {

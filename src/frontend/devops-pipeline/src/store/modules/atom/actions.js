@@ -833,11 +833,12 @@ export default {
     },
     updateContainer: PipelineEditActionCreator(UPDATE_CONTAINER),
     updateStage: PipelineEditActionCreator(UPDATE_STAGE),
-    addAtom: ({ commit }, { stageIndex, containerIndex, atomIndex, container }) => {
+    addAtom: ({ commit }, { stageIndex, containerIndex, atomIndex, container, isPostStep = false }) => {
         const insertIndex = atomIndex + 1
         commit(INSERT_ATOM, {
             elements: container.elements,
-            insertIndex
+            insertIndex,
+            isPostStep
         })
         commit(PROPERTY_PANEL_VISIBLE, {
             isShow: true,

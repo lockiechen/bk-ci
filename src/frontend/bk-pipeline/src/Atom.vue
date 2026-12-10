@@ -22,6 +22,15 @@
       </template>
     </template>
     <template v-else>
+      <span
+        v-if="postStepBadge"
+        :class="{ 'job-post-when': true, 'is-untriggered': postStepBadge.untriggered }"
+        v-bk-tooltips="postStepBadge.tips"
+        @click.stop
+      >
+        <i class="job-post-when-diamond" />
+        <span class="job-post-when-pill">{{ postStepBadge.label }}</span>
+      </span>
       <Logo v-if="atom.locateActive" name="location-right" size="18" class="active-atom-location-icon" />
       <p class="atom-retry-indicate-icon-group">
         <span v-for="item in retryIndicateList" :key="item.retryType" v-bk-tooltips="item.tips"
@@ -417,6 +426,37 @@ const atomCls = computed(() => {
     "last-quality-atom": isLastQualityAtom.value,
     "quality-prev-atom": isPrevAtomQuality.value,
     "un-exec-this-time": reactiveData.isExecDetail && isUnExecThisTime.value,
+    "job-post-step-atom": isJobPostStep.value,
+    "has-job-post-when": !!postStepBadge.value,
+  };
+});
+
+const isJobPostStep = computed(() => {
+  return props.atom.additionalOptions?.jobPostStepFlag === true;
+});
+
+const JOB_POST_RUN_WHEN_LABEL = {
+  ON_SUCCESS: "jobPostRunWhenSuccess",
+  ON_FAILURE: "jobPostRunWhenFailure",
+  ON_CANCEL: "jobPostRunWhenCancel",
+};
+
+const postStepBadge = computed(() => {
+  if (!isJobPostStep.value || isHookAtom.value) return null;
+  const labelKeys = (props.atom.additionalOptions?.runWhen || "")
+    .split(",")
+    .map((item) => JOB_POST_RUN_WHEN_LABEL[item])
+    .filter(Boolean);
+  if (!labelKeys.length) return null;
+  const label = labelKeys.map((key) => t(key)).join(" / ");
+  const untriggered = reactiveData.isExecDetail && props.atom.status === STATUS_MAP.SKIP;
+  const details = untriggered
+    ? [t("jobPostStepUntriggeredTips", [label]), t("jobPostStepIsolationTips")]
+    : [...labelKeys.map((key) => t(`${key}Tips`)), t("jobPostStepIsolationTips")];
+  return {
+    label: untriggered ? `${label} · ${t("jobPostStepNotTriggered")}` : label,
+    untriggered,
+    tips: { content: details.join("<br/>"), allowHTML: true },
   };
 });
 
@@ -1116,6 +1156,54 @@ onBeforeUnmount(() => {
       &:before {
         height: 24px;
         top: -23px;
+      }
+    }
+  }
+
+  &.has-job-post-when {
+    margin-top: 34px;
+    &:before {
+      top: -35px;
+      height: 37px;
+    }
+  }
+
+  >.job-post-when {
+    position: absolute;
+    top: -29px;
+    left: 17.5px;
+    display: flex;
+    align-items: center;
+    height: 22px;
+    z-index: 3;
+    cursor: help;
+    .job-post-when-diamond {
+      flex-shrink: 0;
+      width: 11px;
+      height: 11px;
+      background: #fcbf47;
+      transform: rotate(45deg);
+      z-index: 1;
+    }
+    .job-post-when-pill {
+      height: 22px;
+      margin-left: -3px;
+      padding: 0 10px;
+      border-radius: 11px;
+      background: #feebc9;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 22px;
+      color: #6b4c14;
+      white-space: nowrap;
+    }
+    &.is-untriggered {
+      .job-post-when-diamond {
+        background: #c4c6cc;
+      }
+      .job-post-when-pill {
+        background: #f0f1f5;
+        color: #979ba5;
       }
     }
   }

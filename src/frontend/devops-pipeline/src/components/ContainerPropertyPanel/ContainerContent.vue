@@ -411,6 +411,17 @@
                     :container-index="containerIndex"
                 />
             </div>
+            <div
+                class="job-post-steps"
+                v-if="!isTriggerContainer(container)"
+            >
+                <job-post-steps
+                    :container="container"
+                    :stage-index="stageIndex"
+                    :container-index="containerIndex"
+                    :disabled="!editable"
+                />
+            </div>
             <div class="job-mutual">
                 <job-mutual
                     v-if="!isTriggerContainer(container)"
@@ -449,6 +460,7 @@
     import JobMatrix from './JobMatrix'
     import JobMutual from './JobMutual'
     import JobOption from './JobOption'
+    import JobPostSteps from './JobPostSteps'
     import LinuxOsDockerImage from './LinuxOsDockerImage'
 
     export default {
@@ -462,6 +474,7 @@
             ContainerEnvNode,
             JobOption,
             JobMutual,
+            JobPostSteps,
             JobMatrix,
             Selector,
             AtomCheckbox,

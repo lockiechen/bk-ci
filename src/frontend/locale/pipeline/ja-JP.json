@@ -1472,7 +1472,15 @@
     "displayConditionOperatorLabel": "演算子",
     "instanceRequired": "デフォルトはインスタンス入力パラメータです",
     "instanceRequiredTips": "これはデフォルト値に設定されています。パイプラインをインスタンス化する際に、特定のインスタンスのインスタンスパラメータになるように調整できます。",
-    "templateBuildParamTips": "テンプレートへの入力パラメータとして設定されるパラメータ。これらの値はインスタンス化中に変更でき、インスタンスへの入力パラメータとして設定することもできます。"
+    "templateBuildParamTips": "テンプレートへの入力パラメータとして設定されるパラメータ。これらの値はインスタンス化中に変更でき、インスタンスへの入力パラメータとして設定することもできます。",
+    "jobPostSteps": "後処理ステップ",
+    "jobPostStepsDesc": "すべてのメインステップ終了後に実行されます。後処理の失敗は Job の成否判定を変更しません。",
+    "jobPostStepsDesc2": "クリーンアップ、診断、アラートに適しています。失敗時に Job を失敗とする必要がある処理はメインステップに配置してください。",
+    "addJobPostStep": "後処理ステップを追加",
+    "jobPostStepTag": "後処理",
+    "jobPostStepUnnamed": "名前のない後処理ステップ",
+    "jobPostStepLimitTips": "各 Job の後処理ステップは最大 {0} 個です",
+    "jobPostStepUnsupportedAtom": "後処理ステップは手動レビューや品質ゲートなどの一時停止型プラグインをサポートしていません"
   },
   "storeMap": {
     "textarea": "テキストボックス",
@@ -1579,7 +1587,18 @@
     "allNodeConcurrencyPlaceholder": "入力しない場合は 総並行処理の理論値=単一ノードの最大並行数*ビルドノード数 です",
     "minutes": "分",
     "customConditionExpPlaceholder": "例：variables.a == 1 {'||'} jobs.job1.steps.step1.outputs.b == 'api'",
-    "paramLengthLimitTips": "パイプライン変数［{0}］の長さ［{1}］が制限［{2}］を超えています"
+    "paramLengthLimitTips": "パイプライン変数［{0}］の長さ［{1}］が制限［{2}］を超えています",
+    "jobPostRunWhen": "このステップの実行タイミング",
+    "jobPostRunWhenDesc": "すべてのメインステップ終了後、この設定でステップを実行するかを判定します。",
+    "jobPostRunWhenAlways": "常に実行",
+    "jobPostRunWhenSuccess": "Job 成功時",
+    "jobPostRunWhenFailure": "Job 失敗時",
+    "jobPostRunWhenCancel": "Job キャンセル時",
+    "jobPostRunWhenHint": "後処理の失敗は Job の成否判定を変更しません",
+    "jobPostRunWhenIncluded": "「常に実行」に含まれています。クリックで個別に解除できます",
+    "jobPostRunWhenRequired": "実行タイミングを少なくとも 1 つ選択してください",
+    "postAtomLimit": "各 Job の後処理ステップ数の上限：",
+    "postAtomUnsupported": "後処理ステップは手動レビューや品質ゲートなどの一時停止型プラグイン、および実行前の一時停止をサポートしていません"
   },
   "主版本": "メインバージョン",
   "特性版本": "機能バージョン",

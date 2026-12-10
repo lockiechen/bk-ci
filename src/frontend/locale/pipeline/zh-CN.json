@@ -1474,7 +1474,15 @@
     "displayConditionOperatorLabel": "运算符",
     "instanceRequired": "默认为实例入参",
     "instanceRequiredTips": "此设置为默认值，可在实例化流水线时，在具体实例中调整是否为实例入参。",
-    "templateBuildParamTips": "设置为模版入参的参数，实例化时可以修改参数值，可以设置为实例的入参。"
+    "templateBuildParamTips": "设置为模版入参的参数，实例化时可以修改参数值，可以设置为实例的入参。",
+    "jobPostSteps": "收尾步骤",
+    "jobPostStepsDesc": "主步骤全部结束后运行，收尾失败不改变 Job 的成功/失败判定。",
+    "jobPostStepsDesc2": "适合清理、诊断、告警；若某个动作失败必须让 Job 判定为失败，请把它放进主步骤。",
+    "addJobPostStep": "添加收尾步骤",
+    "jobPostStepTag": "收尾",
+    "jobPostStepUnnamed": "未命名收尾步骤",
+    "jobPostStepLimitTips": "每个 Job 最多配置 {0} 个收尾步骤",
+    "jobPostStepUnsupportedAtom": "收尾步骤不支持人工审核、质量红线等挂起类插件"
   },
   "storeMap": {
     "textarea": "文本框",
@@ -1581,7 +1589,18 @@
     "allNodeConcurrencyPlaceholder": "不填则 总并发理论值=单节点最大并发*构建节点数",
     "minutes": "分钟",
     "customConditionExpPlaceholder": "如：variables.a == 1 {'||'} jobs.job1.steps.step1.outputs.b == 'api'",
-    "paramLengthLimitTips": "流水线变量［{0}］长度［{1}］超过限制［{2}］"
+    "paramLengthLimitTips": "流水线变量［{0}］长度［{1}］超过限制［{2}］",
+    "jobPostRunWhen": "何时运行本步骤",
+    "jobPostRunWhenDesc": "主步骤全部结束后，按此时机决定这一步是否运行。",
+    "jobPostRunWhenAlways": "总是运行",
+    "jobPostRunWhenSuccess": "Job 成功时",
+    "jobPostRunWhenFailure": "Job 失败时",
+    "jobPostRunWhenCancel": "Job 取消时",
+    "jobPostRunWhenHint": "收尾失败不改变 Job 的成功/失败判定",
+    "jobPostRunWhenIncluded": "已包含在「总是运行」中，点击可单独取消",
+    "jobPostRunWhenRequired": "请至少选择一个运行时机",
+    "postAtomLimit": "每个 Job 的收尾步骤数量不能超过",
+    "postAtomUnsupported": "收尾步骤不支持人工审核、质量红线等挂起类插件，也不支持执行前暂停"
   },
   "主版本": "主版本",
   "特性版本": "特性版本",
