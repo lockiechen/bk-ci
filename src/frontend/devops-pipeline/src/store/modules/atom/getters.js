@@ -305,6 +305,9 @@ export default {
                 if (postElements.some(element => JOB_POST_STEP_FORBIDDEN_ATOMS.includes(element.atomCode) || element.additionalOptions?.pauseBeforeExec === true)) {
                     throw new Error(window.pipelineVue.$i18n && window.pipelineVue.$i18n.t('storeMap.postAtomUnsupported'))
                 }
+                if (postElements.some(element => Array.isArray(element.additionalOptions?.runWhen) && element.additionalOptions.runWhen.length === 0)) {
+                    throw new Error(window.pipelineVue.$i18n && window.pipelineVue.$i18n.t('storeMap.jobPostRunWhenRequired'))
+                }
             })
 
             const allElements = getters.getAllElements(stages)

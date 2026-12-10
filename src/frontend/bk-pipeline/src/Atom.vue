@@ -443,11 +443,13 @@ const JOB_POST_RUN_WHEN_LABEL = {
 
 const postStepBadge = computed(() => {
   if (!isJobPostStep.value || isHookAtom.value) return null;
-  const labelKeys = (props.atom.additionalOptions?.runWhen || "")
-    .split(",")
-    .map((item) => JOB_POST_RUN_WHEN_LABEL[item])
-    .filter(Boolean);
-  if (!labelKeys.length) return null;
+  const runWhen = props.atom.additionalOptions?.runWhen;
+  const runWhenValues = Array.isArray(runWhen) ? runWhen : String(runWhen ?? "").split(",");
+  const labelKeys = Object.keys(JOB_POST_RUN_WHEN_LABEL)
+    .filter((item) => runWhenValues.includes(item))
+    .map((item) => JOB_POST_RUN_WHEN_LABEL[item]);
+  // 未配置或全选即「总是运行」，不贴角标
+  if (!labelKeys.length || labelKeys.length === Object.keys(JOB_POST_RUN_WHEN_LABEL).length) return null;
   const label = labelKeys.map((key) => t(key)).join(" / ");
   const untriggered = reactiveData.isExecDetail && props.atom.status === STATUS_MAP.SKIP;
   const details = untriggered

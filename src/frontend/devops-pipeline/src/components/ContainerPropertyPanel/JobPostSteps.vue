@@ -67,6 +67,7 @@
     import { computed } from 'vue'
     import useInstance from '@/hook/useInstance'
     import Accordion from '@/components/atomFormField/Accordion'
+    import { JOB_POST_RUN_WHEN_VALUES, normalizeJobPostRunWhen } from '@/utils/pipelineConst'
 
     export default {
         name: 'job-post-steps',
@@ -99,11 +100,9 @@
                 ON_CANCEL: 'storeMap.jobPostRunWhenCancel'
             }
             function getRunWhenText (step) {
-                return (step.additionalOptions?.runWhen ?? '')
-                    .split(',')
-                    .filter(item => RUN_WHEN_LABEL[item])
-                    .map(item => t(RUN_WHEN_LABEL[item]))
-                    .join(' · ')
+                const runWhen = normalizeJobPostRunWhen(step.additionalOptions?.runWhen)
+                if (runWhen.length === JOB_POST_RUN_WHEN_VALUES.length) return ''
+                return runWhen.map(item => t(RUN_WHEN_LABEL[item])).join(' · ')
             }
             function addPostStep () {
                 if (props.disabled || isReachLimit.value) return

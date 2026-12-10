@@ -25,6 +25,13 @@ export const allVersionKeyList = [
 
 export const TEMP_PARAM_SET_ID = 'TEMP_REUSE'
 export const JOB_POST_STEP_FORBIDDEN_ATOMS = ['manualReviewUserTask', 'qualityGateInTask', 'qualityGateOutTask']
+// 收尾步骤运行时机为多选列表，全选即「总是运行」
+export const JOB_POST_RUN_WHEN_VALUES = ['ON_SUCCESS', 'ON_FAILURE', 'ON_CANCEL']
+export function normalizeJobPostRunWhen (runWhen) {
+    const values = Array.isArray(runWhen) ? runWhen : String(runWhen ?? '').split(',')
+    const normalized = JOB_POST_RUN_WHEN_VALUES.filter(item => values.includes(item))
+    return normalized.length ? normalized : [...JOB_POST_RUN_WHEN_VALUES]
+}
 export const semverVersionKeySet = new Set(allVersionKeyList)
 
 export const NAME_FILTER_TYPE = 'filterByName'

@@ -52,28 +52,25 @@
                     :label="$t('storeMap.jobPostRunWhen')"
                     :desc="$t('storeMap.jobPostRunWhenDesc')"
                 >
-                    <bk-radio-group
-                        class="job-post-run-when-list"
-                        :value="runWhenValue"
-                        @change="handleRunWhenChange"
-                    >
+                    <div class="job-post-run-when-list">
                         <div
                             v-for="item in jobPostRunWhenList"
                             :key="item.value"
                             :class="{
                                 'job-post-run-when-row': true,
-                                'is-checked': runWhenValue === item.value
+                                'is-checked': isRunWhenChecked(item.value)
                             }"
                         >
-                            <bk-radio
-                                :value="item.value"
-                                :false-value="item.value"
+                            <bk-checkbox
+                                :value="isRunWhenChecked(item.value)"
                                 :disabled="disabled"
+                                :before-change="() => canToggleRunWhen(item.value)"
+                                @change="checked => handleRunWhenChange(item.value, checked)"
                             >
                                 {{ item.label }}
-                            </bk-radio>
+                            </bk-checkbox>
                         </div>
-                    </bk-radio-group>
+                    </div>
                     <p class="job-post-run-when-hint">{{ $t('storeMap.jobPostRunWhenHint') }}</p>
                 </form-field>
             </template>
@@ -83,11 +80,12 @@
 
 <script>
     import optionConfigMixin from '@/store/modules/common/optionConfigMixin'
+    import { JOB_POST_RUN_WHEN_VALUES, normalizeJobPostRunWhen } from '@/utils/pipelineConst'
     import Vue from 'vue'
     import { mapActions, mapState } from 'vuex'
     import validMixins from '../validMixins'
     import atomMixin from './atomMixin'
-    const JOB_POST_RUN_WHEN_VALUES = ['ALWAYS', 'ON_SUCCESS', 'ON_FAILURE', 'ON_CANCEL']
+    const JOB_POST_RUN_WHEN_ALWAYS = 'ALWAYS'
     export default {
         name: 'atom-config',
         mixins: [atomMixin, validMixins, optionConfigMixin],
@@ -106,15 +104,17 @@
             },
             jobPostRunWhenList () {
                 return [
-                    { id: 'ALWAYS', value: 'ALWAYS', label: this.$t('storeMap.jobPostRunWhenAlways') },
+                    { id: JOB_POST_RUN_WHEN_ALWAYS, value: JOB_POST_RUN_WHEN_ALWAYS, label: this.$t('storeMap.jobPostRunWhenAlways') },
                     { id: 'ON_SUCCESS', value: 'ON_SUCCESS', label: this.$t('storeMap.jobPostRunWhenSuccess') },
                     { id: 'ON_FAILURE', value: 'ON_FAILURE', label: this.$t('storeMap.jobPostRunWhenFailure') },
                     { id: 'ON_CANCEL', value: 'ON_CANCEL', label: this.$t('storeMap.jobPostRunWhenCancel') }
                 ]
             },
             runWhenValue () {
-                const runWhen = this.atomOption.runWhen
-                return JOB_POST_RUN_WHEN_VALUES.includes(runWhen) ? runWhen : 'ALWAYS'
+                return normalizeJobPostRunWhen(this.atomOption.runWhen)
+            },
+            isRunWhenAlways () {
+                return this.runWhenValue.length === JOB_POST_RUN_WHEN_VALUES.length
             },
             atomVersion () {
                 return this.element.version
@@ -183,9 +183,30 @@
             ...mapActions('atom', [
                 'setPipelineEditing'
             ]),
-            handleRunWhenChange (value) {
-                if (!JOB_POST_RUN_WHEN_VALUES.includes(value)) return
-                this.handleUpdateElementOption('runWhen', value)
+            isRunWhenChecked (value) {
+                return value === JOB_POST_RUN_WHEN_ALWAYS ? this.isRunWhenAlways : this.runWhenValue.includes(value)
+            },
+            canToggleRunWhen (value) {
+                const isLastChecked = value === JOB_POST_RUN_WHEN_ALWAYS
+                    ? this.isRunWhenAlways
+                    : this.runWhenValue.length === 1 && this.runWhenValue[0] === value
+                if (isLastChecked) {
+                    this.$bkMessage({ theme: 'warning', message: this.$t('storeMap.jobPostRunWhenRequired') })
+                    return false
+                }
+                return true
+            },
+            handleRunWhenChange (value, checked) {
+                let runWhen
+                if (value === JOB_POST_RUN_WHEN_ALWAYS) {
+                    runWhen = [...JOB_POST_RUN_WHEN_VALUES]
+                } else {
+                    runWhen = checked
+                        ? normalizeJobPostRunWhen([...this.runWhenValue, value])
+                        : this.runWhenValue.filter(item => item !== value)
+                }
+                if (!runWhen.length) return
+                this.handleUpdateElementOption('runWhen', runWhen)
             },
             getBindObj (obj) {
                 const { isHidden, extCls, desc, ...rest } = obj
@@ -281,10 +302,10 @@
             &.is-checked {
                 background: #F0F5FF;
             }
-            .bk-form-radio {
+            .bk-form-checkbox {
                 margin: 0;
             }
-            .bk-radio-text {
+            .bk-checkbox-text {
                 font-size: 12px;
                 color: #4D4F56;
             }
