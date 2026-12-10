@@ -478,7 +478,7 @@
 .bk-pipeline .job-post-zone {
   position: relative;
   margin: 8px -8px 8px;
-  padding: 8px;
+  padding: 8px 7px;
   background: #f0f1f5;
   border: 1px dashed #dcdee5;
   border-radius: 2px;
@@ -491,7 +491,7 @@
     &::before {
       content: "";
       position: absolute;
-      left: 22px;
+      left: 23px;
       top: -17px;
       bottom: -3px;
       width: 2px;
@@ -535,7 +535,7 @@
   }
   .job-post-zone-toggle-icon {
     position: absolute;
-    left: 18px;
+    left: 19px;
     top: 6px;
     color: #979ba5;
     transform: rotate(-90deg);
