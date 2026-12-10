@@ -56,6 +56,11 @@
                         <div
                             v-for="item in jobPostRunWhenList"
                             :key="item.value"
+                            v-bk-tooltips="{
+                                content: $t('storeMap.jobPostRunWhenIncluded'),
+                                placement: 'right',
+                                disabled: disabled || !isRunWhenAlways || item.value === JOB_POST_RUN_WHEN_ALWAYS
+                            }"
                             :class="{
                                 'job-post-run-when-row': true,
                                 'is-checked': isRunWhenChecked(item.value)
@@ -89,6 +94,11 @@
     export default {
         name: 'atom-config',
         mixins: [atomMixin, validMixins, optionConfigMixin],
+        data () {
+            return {
+                JOB_POST_RUN_WHEN_ALWAYS
+            }
+        },
         computed: {
             ...mapState('atom', [
                 'showPanelType'
