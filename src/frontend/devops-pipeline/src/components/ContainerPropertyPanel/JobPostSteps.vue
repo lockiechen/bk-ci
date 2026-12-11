@@ -101,7 +101,7 @@
             }
             function getRunWhenText (step) {
                 const runWhen = normalizeJobPostRunWhen(step.additionalOptions?.runWhen)
-                if (runWhen.length === JOB_POST_RUN_WHEN_VALUES.length) return ''
+                if (!runWhen || runWhen.length === JOB_POST_RUN_WHEN_VALUES.length) return ''
                 return runWhen.map(item => t(RUN_WHEN_LABEL[item])).join(' · ')
             }
             function addPostStep () {

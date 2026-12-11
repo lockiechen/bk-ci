@@ -426,7 +426,7 @@ export default {
                 ? {
                     additionalOptions: {
                         jobPostStepFlag: true,
-                        runWhen: normalizeJobPostRunWhen()
+                        runWhen: null
                     }
                 }
                 : {})
