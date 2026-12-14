@@ -827,6 +827,13 @@
     "rebuildSuc": "リビルドに成功しました",
     "rebuildFail": "リビルドに失敗しました",
     "stopSuc": "ビルド終了リクエストが送信されました。しばらくお待ちください...",
+    "cancelConfirmTitle": "ビルドをキャンセルしますか？",
+    "cancelConfirmDesc": "現在のステップは停止しますが、プラグインの post アクションと Job の後処理ステップは引き続き実行されます。",
+    "forceTerminateTitle": "ビルドを強制終了しますか？",
+    "forceTerminateDesc": "ビルドはキャンセル中です。再度キャンセルすると強制終了となり、プラグインの post アクションと Job の後処理ステップはスキップされます。元に戻せません。",
+    "forceTerminatePendingDesc": "ビルドはキャンセル中です。再度キャンセルすると強制終了となり、残り {0} 個の Job 後処理ステップとプラグインの post アクションはスキップされます。元に戻せません。",
+    "forceTerminateConfirm": "強制終了",
+    "cancelTooFrequent": "{0} がキャンセルしたばかりです。{1} 秒後に再試行してください",
     "stopFail": "終了に失敗しました",
     "loadPipelineVersionSuccess": "バージョン {version} の読み込みに成功しました。バージョン内容を確認してください"
   },

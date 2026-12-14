@@ -830,6 +830,13 @@
     "rebuildSuc": "rebuild成功",
     "rebuildFail": "rebuild失败",
     "stopSuc": "终止构建请求发送成功，请稍候...",
+    "cancelConfirmTitle": "确认取消构建？",
+    "cancelConfirmDesc": "取消后，当前步骤会停止。插件的 post 动作和 Job 收尾步骤仍会继续执行。",
+    "forceTerminateTitle": "确认强制终止构建？",
+    "forceTerminateDesc": "构建已在取消中，再次取消将升级为强制终止，插件 post 动作和 Job 收尾步骤将一并跳过，操作不可逆。",
+    "forceTerminatePendingDesc": "构建已在取消中，再次取消将升级为强制终止，剩余 {0} 个 Job 收尾步骤及插件 post 动作将一并跳过，操作不可逆。",
+    "forceTerminateConfirm": "强制终止",
+    "cancelTooFrequent": "{0} 刚刚已发起取消，请 {1} 秒后再试",
     "stopFail": "终止失败",
     "loadPipelineVersionSuccess": "加载版本 {version} 成功，请确认版本内容"
   },

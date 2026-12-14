@@ -358,6 +358,7 @@
                 [
                     'requestRetryPipeline',
                     'requestTerminatePipeline',
+                    'requestCancelPreCheck',
                     'requestRePlayPipeline',
                     'requestPipelineCanReplay',
                     'rollbackPipelineVersion',
@@ -366,9 +367,51 @@
             ),
             ...mapActions('atom', ['fetchBuildParamsByBuildId', 'setTempParamSet']),
             async handleCancel () {
+                const buildId = this.execDetail?.id
+                let preCheck = null
                 try {
                     this.loading = true
-                    await this.stopExecute(this.execDetail?.id)
+                    preCheck = await this.requestCancelPreCheck({
+                        ...this.$route.params,
+                        buildId
+                    })
+                } catch (err) {
+                    console.warn('cancelPreCheck failed', err)
+                } finally {
+                    this.loading = false
+                }
+
+                const retryAfterSecond = Number(preCheck?.retryAfterSecond) || 0
+                if (preCheck && !preCheck.terminate && retryAfterSecond > 0) {
+                    this.$showTips({
+                        message: this.$t('subpage.cancelTooFrequent', [preCheck.lastCancelUserId ?? '', retryAfterSecond]),
+                        theme: 'warning'
+                    })
+                    return
+                }
+
+                const isTerminate = !!preCheck?.terminate
+                const pendingCount = Number(preCheck?.pendingPostStepCount) || 0
+                let subTitle = this.$t('subpage.cancelConfirmDesc')
+                if (isTerminate) {
+                    subTitle = pendingCount > 0
+                        ? this.$t('subpage.forceTerminatePendingDesc', [pendingCount])
+                        : this.$t('subpage.forceTerminateDesc')
+                }
+                this.$bkInfo({
+                    type: 'warning',
+                    theme: isTerminate ? 'danger' : 'warning',
+                    title: this.$t(isTerminate ? 'subpage.forceTerminateTitle' : 'subpage.cancelConfirmTitle'),
+                    subTitle,
+                    width: 500,
+                    okText: isTerminate ? this.$t('subpage.forceTerminateConfirm') : this.$t('confirm'),
+                    confirmFn: () => this.doCancel(buildId)
+                })
+            },
+            async doCancel (buildId) {
+                try {
+                    this.loading = true
+                    await this.stopExecute(buildId)
                 } catch (err) {
                     this.handleError(err, {
                         projectId: this.$route.params.projectId,

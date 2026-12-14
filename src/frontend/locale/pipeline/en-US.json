@@ -829,6 +829,13 @@
     "rebuildSuc": "Rebuild successfully",
     "rebuildFail": "Rebuild failed",
     "stopSuc": "Successfully request the build to be canceled",
+    "cancelConfirmTitle": "Cancel this build?",
+    "cancelConfirmDesc": "The current step will stop. Plugin post actions and Job post-steps will still run.",
+    "forceTerminateTitle": "Force terminate this build?",
+    "forceTerminateDesc": "The build is already being canceled. Canceling again escalates to force termination: plugin post actions and Job post-steps will be skipped. This cannot be undone.",
+    "forceTerminatePendingDesc": "The build is already being canceled. Canceling again escalates to force termination: the remaining {0} Job post-step(s) and plugin post actions will be skipped. This cannot be undone.",
+    "forceTerminateConfirm": "Force terminate",
+    "cancelTooFrequent": "{0} just canceled this build, please retry in {1}s",
     "stopFail": "cancel failed",
     "loadPipelineVersionSuccess": "load version {version} succeed, please confirm pipeline content"
   },

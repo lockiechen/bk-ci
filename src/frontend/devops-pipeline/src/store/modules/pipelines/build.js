@@ -135,6 +135,14 @@ const actions = {
         })
     },
     /**
+     * 取消构建预检：判断本次取消是普通取消、强制终止还是会被拒绝
+     */
+    requestCancelPreCheck (_, { projectId, pipelineId, buildId }) {
+        return ajax.get(`${prefix}projects/${projectId}/pipelines/${pipelineId}/builds/${buildId}/cancelPreCheck`).then(response => {
+            return response.data
+        })
+    },
+    /**
      * 获取活动构建Id
      *
      * @param {Function} commit store commit mutation handler
