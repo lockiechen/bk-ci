@@ -368,7 +368,7 @@
             ...mapActions('atom', ['fetchBuildParamsByBuildId', 'setTempParamSet']),
             async handleCancel () {
                 const buildId = this.execDetail?.id
-                let preCheck = null
+                let preCheck
                 try {
                     this.loading = true
                     preCheck = await this.requestCancelPreCheck({
@@ -381,8 +381,17 @@
                     this.loading = false
                 }
 
-                const retryAfterSecond = Number(preCheck?.retryAfterSecond) || 0
-                if (preCheck && !preCheck.terminate && retryAfterSecond > 0) {
+                const isTerminate = preCheck?.terminate
+                if (typeof isTerminate !== 'boolean') {
+                    this.$showTips({
+                        message: this.$t('err400'),
+                        theme: 'error'
+                    })
+                    return
+                }
+
+                const retryAfterSecond = Number(preCheck.retryAfterSecond) || 0
+                if (!isTerminate && retryAfterSecond > 0) {
                     this.$showTips({
                         message: this.$t('subpage.cancelTooFrequent', [preCheck.lastCancelUserId ?? '', retryAfterSecond]),
                         theme: 'warning'
@@ -390,8 +399,7 @@
                     return
                 }
 
-                const isTerminate = !!preCheck?.terminate
-                const pendingCount = Number(preCheck?.pendingPostStepCount) || 0
+                const pendingCount = Number(preCheck.pendingPostStepCount) || 0
                 let subTitle = this.$t('subpage.cancelConfirmDesc')
                 if (isTerminate) {
                     subTitle = pendingCount > 0
