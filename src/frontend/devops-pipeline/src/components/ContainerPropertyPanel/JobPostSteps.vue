@@ -21,10 +21,7 @@
                 style="display:block"
             ></i>
         </header>
-        <div
-            slot="content"
-            class="job-post-steps-content"
-        >
+        <div slot="content">
             <ul
                 v-if="postSteps.length"
                 class="job-post-steps-list"
@@ -50,6 +47,7 @@
                 v-bk-tooltips="{ content: t('editPage.jobPostStepLimitTips', [postAtomLimit]), disabled: !isReachLimit }"
             >
                 <bk-button
+                    class="job-post-steps-button"
                     text
                     theme="primary"
                     icon="plus-circle"
@@ -134,12 +132,9 @@
         color: #979BA5;
         cursor: pointer;
     }
-    .job-post-steps-content {
-        padding: 12px 0;
-    }
     .job-post-steps-desc {
         font-size: 12px;
-        line-height: 20px;
+        line-height: 22px;
         color: #979BA5;
     }
     .job-post-steps-list {
@@ -176,7 +171,11 @@
         border-radius: 2px;
     }
     .job-post-steps-action {
-        display: inline-flex;
-        margin-top: 2px;
+        display: flex;
+        width: fit-content;
+        margin: 16px auto 0;
+    }
+    .job-post-steps-button {
+        font-size: 12px;
     }
 </style>
